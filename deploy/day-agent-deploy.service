@@ -1,0 +1,7 @@
+[Unit]
+Description=Day-agent: restart with new code, roll back if it does not start
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/day-agent-deploy
+TimeoutStartSec=300

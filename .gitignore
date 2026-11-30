@@ -1,0 +1,17 @@
+.env
+data.db
+bot.db
+users/
+timetable.json
+venv/
+__pycache__/
+*.session
+*.session.bak
+*.log
+google_client.json
+google_token.json
+.DS_Store
+.alive
+.deploy
+.deploy.tmp
+.deploy_result

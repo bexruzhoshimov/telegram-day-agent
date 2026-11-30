@@ -1,0 +1,26 @@
+#!/bin/sh
+# Bot o'z kodini tahrirlaganda testlar shu yerda ishlaydi (selfedit.py): dayagent-dev nomidan, /opt/day-agent ko'rinmaydi.
+# /opt/day-agent-dev/jobs/<id>/ (bot yozadi) -> /opt/day-agent-dev/results/<id>.txt: 1-qator OK yoki FAIL, keyin log.
+# O'rnatish: /usr/local/bin/day-agent-test (root, 755), day-agent-test.service.
+D=/opt/day-agent-dev
+while true; do
+  for dir in "$D"/jobs/*/; do
+    [ -d "$dir" ] || continue
+    id=$(basename "$dir")
+    case $id in *[!0-9a-z-]*) continue ;; esac
+    out="$D/results/$id.txt"
+    [ -e "$out" ] && continue
+    tmp=$(mktemp -d)
+    cp -r "$dir". "$tmp/"
+    if (cd "$tmp" && env -i PATH=/usr/bin:/bin HOME="$tmp" TZ=Asia/Tashkent BOT_TOKEN=x PYTHONDONTWRITEBYTECODE=1 \
+        MPLCONFIGDIR="$D/cache/mpl" timeout 300 "$D/venv/bin/python" -m unittest discover tests >"$tmp/.log" 2>&1); then
+      s=OK
+    else
+      s=FAIL
+    fi
+    { echo "$s"; tail -c 6000 "$tmp/.log"; } >"$out.part" && mv "$out.part" "$out"
+    rm -rf "$tmp"
+  done
+  find "$D/results" -name '*.txt' -mmin +1440 -delete 2>/dev/null
+  sleep 3
+done

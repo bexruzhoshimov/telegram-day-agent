@@ -1,0 +1,8 @@
+[Unit]
+Description=Day-agent: deploy when /opt/day-agent/.deploy appears
+
+[Path]
+PathExists=/opt/day-agent/.deploy
+
+[Install]
+WantedBy=multi-user.target

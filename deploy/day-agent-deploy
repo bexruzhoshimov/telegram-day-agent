@@ -1,0 +1,32 @@
+#!/bin/sh
+# Bot (selfedit.py) yoki Mac'dan deploy: /opt/day-agent/.deploy = "<eski commit> <yangi commit>" (day-agent-deploy.path).
+# Botni qayta ishga tushiradi; 2 daqiqada .alive yangilanmasa yoki keyin yiqilsa — eski commit'ga qaytaradi,
+# ishlasa GitHub'ga push qiladi. Natija: /opt/day-agent/.deploy_result (bot adminga yozadi).
+# O'rnatish: /usr/local/sbin/day-agent-deploy (root, 755). Git buyruqlari dayagent nomidan.
+D=/opt/day-agent
+[ -f $D/.deploy ] || exit 0
+read -r old new <$D/.deploy
+rm -f $D/.deploy
+echo "$old$new" | grep -qE '^[0-9a-f]{80}$' || { echo "noto'g'ri .deploy: $old $new"; exit 1; }
+as() { runuser -u dayagent -- "$@"; }
+start=$(date +%s)
+systemctl restart day-agent
+ok=0
+for i in $(seq 24); do
+  sleep 5
+  if [ -f $D/.alive ] && [ "$(stat -c %Y $D/.alive)" -ge "$start" ]; then ok=1; break; fi
+done
+if [ $ok = 1 ]; then
+  sleep 30
+  systemctl is-active -q day-agent || ok=0
+fi
+if [ $ok = 1 ]; then
+  if as git -C $D push -q origin HEAD:main; then r="ok $new pushed"; else r="ok $new nopush"; fi
+else
+  echo "yangi kod ishga tushmadi, $old ga qaytarilmoqda"
+  as git -C $D reset -q --hard "$old"
+  systemctl restart day-agent
+  r="rollback $new"
+fi
+echo "$r" | as tee $D/.deploy_result >/dev/null
+echo "$r"

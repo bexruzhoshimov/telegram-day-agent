@@ -1,0 +1,7 @@
+python-telegram-bot[job-queue]
+httpx
+telethon
+google-auth-oauthlib
+cryptography
+anthropic
+matplotlib
